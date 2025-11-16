@@ -1,0 +1,151 @@
+version: "1.0"
+enabled: true
+
+enforcement_profile: developer
+
+jira:
+  enabled: true
+  require_at_start: true
+  typed_branch_prefixes: ["feature", "bugfix", "hotfix", "chore", "release"]
+  typed_branch_requires_jira: true
+  untyped_branch_requires_leading_jira: true
+  branch_patterns:
+    typed: "^(feature|bugfix|hotfix|chore|release)/(?=.*[A-Z]{2,}-\\d+).+$"
+    untyped: "^([A-Z]{2,}-\\d+)[-/].+$"
+  commit_pattern: "^([A-Z]{2,}-\\d+)\\s+(feat|fix|docs|style|refactor|perf|test|chore|ci)(\\([^)]+\\))?:\\s+[^\\s].*$"
+  auto_insert_from_branch: auto
+  allowed_projects: []
+  require_in_merge_commits: true
+
+hooks:
+  prepare_commit_msg: true
+  commit_msg: true
+  pre_commit: true
+  pre_push: true
+
+checks:
+  formatters:
+    enabled: true
+    auto_fix: true
+    per_stack: {}
+
+  lint:
+    enabled: true
+    severity: error
+    per_stack: {}
+
+    api_standards:
+      enabled: true
+      # Example for JS/TS services: assumes an OpenAPI file and a linter are available.
+      # Adjust this command to match your org's API standards tooling.
+      command: "npx @redocly/cli lint openapi.yaml"
+
+  secret_scan:
+    enabled: true
+    patterns: [".env", "*.pem", "*.key", "credentials.json"]
+    severity: error
+
+  sast_quick:
+    enabled: true
+    timeout_seconds: 10
+
+  sca_quick:
+    enabled: true
+    block_on_severity: ["CRITICAL"]
+
+  sonar:
+    enabled: false
+    path_to_scanner: ""
+    timeout_seconds: 120
+    quality_gate_level: "ERROR"
+
+  unit_tests:
+    enabled: true
+    strategy: changed_files
+    timeout_seconds: 300
+    coverage:
+      enabled: true
+      min_percent: 80
+      # Optional: override per-repo. When empty, a default is inferred from the stack (JS/Java/Python).
+      command: ""
+
+repo_hygiene:
+  enabled: true
+  required_files:
+    README:
+      path: "README.md"
+      required: true
+      min_length_chars: 50
+      must_contain: ["Installation", "Usage", "Tests"]
+    gitignore:
+      path: ".gitignore"
+      required: true
+    license:
+      path: "LICENSE"
+      required: false
+    contributing:
+      path: "CONTRIBUTING.md"
+      required: false
+
+  structure_rules:
+    src_folders:
+      required_any: ["src", "app", "lib"]
+    test_folders:
+      required_any: ["tests", "__tests__", "src/test"]
+      min_test_files: 1
+
+  metadata_checks:
+    node:
+      enabled: true
+      must_have: ["name", "version", "license", "scripts.test"]
+    java:
+      enabled: true
+      must_have: ["artifactId", "version", "name"]
+    python:
+      enabled: true
+      must_have: ["tool.poetry.name", "tool.poetry.version"]
+
+  forbidden_files:
+    enabled: true
+    patterns: [".env", "*.pem", "*.key", "credentials.json", "node_modules/"]
+    severity: error
+
+  auto_templates:
+    enabled: true
+    create_on_missing:
+      README: true
+      gitignore: true
+      CONTRIBUTING: false
+    templates_path: "~/.commit-policy-templates/"
+
+stacks:
+  java:
+    detect: ["pom.xml", "build.gradle"]
+    format: { tool: "google-java-format", auto_fix: true }
+    lint: { spotbugs: "quick", checkstyle: "enabled" }
+    fail_on_patterns: ["System.out.println"]
+
+  javascript:
+    detect: ["package.json"]
+    format: { tool: "prettier", auto_fix: true }
+    lint: { tool: "eslint" }
+    forbidden_patterns: ["console.log"]
+
+  python:
+    detect: ["pyproject.toml", "requirements.txt"]
+    format: { tool: "black", auto_fix: true }
+    lint: { tool: "ruff" }
+    gaiproject:
+      warn_on_large_prompts: true
+      warn_on_model_files: true
+
+audit:
+  enabled: true
+  path: "~/.local-commit-audit/"
+  require_bypass_reason: true
+
+dev_options:
+  interactive: true
+  auto_amend_on_fix: false
+
+

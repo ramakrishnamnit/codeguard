@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS / Editor files
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Env / local config
+.env
+.env.local
+
+
